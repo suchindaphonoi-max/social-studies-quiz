@@ -11,7 +11,10 @@
     <!-- Mammoth.js for reading Word (.docx) files client-side -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    
+
+    <!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     <style>
         body {
             font-family: 'Sarabun', sans-serif;
@@ -2360,5 +2363,51 @@
             app.init();
         };
     </script>
+    <script>
+// ตั้งค่าการเชื่อมต่อ Firebase
+const firebaseConfig = {
+  apiKey: "AIzaSyDqIkjaMFpCTlXA-JzLeK3db7-It83iz4o",
+  authDomain: "social-studies-quiz-1b43c.firebaseapp.com",
+  databaseURL: "https://social-studies-quiz-1b43c-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "social-studies-quiz-1b43c",
+  storageBucket: "social-studies-quiz-1b43c.firebasestorage.app",
+  messagingSenderId: "362805127271",
+  appId: "1:362805127271:web:0518171e5f0a9414450cc2",
+  measurementId: "G-GN6H67VLRG"
+};
+
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
+}
+const db = firebase.database();
+
+// ส่งคะแนนขึ้นฐานข้อมูลกลาง
+function sendScoreToCloud(teamName, schoolName, level, score, totalQuestions, totalTimeSec) {
+  db.ref('leaderboard').push({
+    teamName: teamName || "ไม่ระบุชื่อทีม",
+    schoolName: schoolName || "-",
+    level: level || "ม.ต้น",
+    score: Number(score),
+    totalQuestions: Number(totalQuestions),
+    totalTimeSec: Number(totalTimeSec),
+    timestamp: Date.now()
+  });
+}
+
+// รับข้อมูลคะแนนสดและจัดอันดับขึ้นหน้าจอครูอัตโนมัติ
+db.ref('leaderboard').on('value', (snapshot) => {
+  const data = snapshot.val();
+  const leaderboardList = [];
+  if (data) {
+    Object.keys(data).forEach((key) => {
+      leaderboardList.push({ id: key, ...data[key] });
+    });
+  }
+  leaderboardList.sort((a, b) => b.score - a.score || a.totalTimeSec - b.totalTimeSec);
+  if (typeof updateTeacherLeaderboardUI === "function") {
+    updateTeacherLeaderboardUI(leaderboardList);
+  }
+});
+</script>
 </body>
 </html>
